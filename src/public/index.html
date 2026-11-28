@@ -481,22 +481,22 @@
           <p class="desc">Створення задачі зі збереженням у пам'яті, валідацією, логуванням Pino та спаном OpenTelemetry.</p>
           <form id="task-form">
             <div class="form-grid">
-              <input type="text" id="task-title" placeholder="Назва задачі..." required />
-              <select id="task-category">
+              <input type="text" id="task-title" aria-label="Назва задачі" placeholder="Назва задачі..." required />
+              <select id="task-category" aria-label="Категорія задачі">
                 <option value="Розробка">Розробка</option>
                 <option value="Тестування">Тестування</option>
                 <option value="Аналітика">Аналітика</option>
                 <option value="DevOps">DevOps</option>
               </select>
-              <select id="task-priority">
+              <select id="task-priority" aria-label="Пріоритет задачі">
                 <option value="high">Високий</option>
                 <option value="medium" selected>Середній</option>
                 <option value="low">Низький</option>
               </select>
-              <input type="number" id="task-hours" value="2" min="1" max="100" title="Оцінка годин" />
+              <input type="number" id="task-hours" aria-label="Оцінка годин" value="2" min="1" max="100" title="Оцінка годин" />
             </div>
             <div class="form-row" style="margin-bottom: 0;">
-              <input type="text" id="task-desc" placeholder="Короткий опис задачі (опційно)..." style="flex: 1;" />
+              <input type="text" id="task-desc" aria-label="Опис задачі" placeholder="Короткий опис задачі (опційно)..." style="flex: 1;" />
               <button type="submit">Створити задачу</button>
             </div>
           </form>
@@ -507,14 +507,14 @@
           <p class="desc">Фільтрація у реальному часі, пакетне наповнення пам'яті (Seed) та керування життєвим циклом.</p>
 
           <div class="filter-bar">
-            <input type="text" id="filter-search" placeholder="Пошук за назвою або описом..." />
-            <select id="filter-status">
+            <input type="text" id="filter-search" aria-label="Пошук задач" placeholder="Пошук за назвою або описом..." />
+            <select id="filter-status" aria-label="Фільтр за статусом">
               <option value="">Усі статуси</option>
               <option value="todo">До виконання</option>
               <option value="in_progress">В роботі</option>
               <option value="done">Виконано</option>
             </select>
-            <select id="filter-priority">
+            <select id="filter-priority" aria-label="Фільтр за пріоритетом">
               <option value="">Усі пріоритети</option>
               <option value="high">Високий</option>
               <option value="medium">Середній</option>
@@ -542,7 +542,7 @@
           <div class="sim-section">
             <strong style="font-size: 0.88rem;">1. Навантаження на CPU (GET /compute)</strong>
             <div class="form-row" style="margin-top: 0.4rem; margin-bottom: 0;">
-              <input type="number" id="cpu-count" value="1000000" min="1000" step="100000" style="flex: 1;" />
+              <input type="number" id="cpu-count" aria-label="Кількість ітерацій CPU" value="1000000" min="1000" step="100000" style="flex: 1;" />
               <button type="button" id="btn-cpu">Запустити CPU</button>
             </div>
           </div>
