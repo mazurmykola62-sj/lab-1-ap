@@ -1,5 +1,7 @@
 node_modules/
 coverage/
 .clinic/
+profiles/
+data/
 .env
 *.log

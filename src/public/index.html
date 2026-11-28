@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Лабораторний стенд — Аналіз продуктивності ПЗ</title>
+  <title>TaskOps Hub — Система керування задачами та моніторингу продуктивності</title>
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #f1f5f9;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
@@ -14,6 +14,9 @@
       --primary-hover: #1d4ed8;
       --border: #e2e8f0;
       --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --purple: #7c3aed;
     }
 
     * {
@@ -27,52 +30,123 @@
       background-color: var(--bg);
       color: var(--text);
       line-height: 1.5;
-      padding: 2rem 1rem;
+      padding: 1.5rem 1rem 3rem;
     }
 
     .container {
-      max-width: 900px;
+      max-width: 1200px;
       margin: 0 auto;
     }
 
     header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem 1.4rem;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 1.5rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
 
     h1 {
-      font-size: 1.5rem;
+      font-size: 1.35rem;
+      font-weight: 700;
     }
 
     .subtitle {
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.85rem;
     }
 
-    .badge {
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .badge-status {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
       padding: 0.35rem 0.75rem;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 600;
       background: #dcfce7;
       color: var(--success);
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.25rem;
+    .link-btn {
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 500;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: #f8fafc;
+      transition: background 0.15s;
     }
 
-    @media (max-width: 700px) {
-      .grid {
+    .link-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    @media (max-width: 900px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-top: 0.2rem;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid {
         grid-template-columns: 1fr;
       }
     }
@@ -80,35 +154,70 @@
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 1.25rem;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
 
     .card h2 {
-      font-size: 1.1rem;
-      margin-bottom: 0.25rem;
+      font-size: 1.05rem;
+      margin-bottom: 0.2rem;
     }
 
     .card p.desc {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: var(--muted);
       margin-bottom: 1rem;
     }
 
+    .form-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 0.8fr;
+      gap: 0.6rem;
+      margin-bottom: 0.6rem;
+    }
+
+    @media (max-width: 680px) {
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
     .form-row {
       display: flex;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
+      gap: 0.6rem;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
     }
 
     input[type="text"],
-    input[type="number"] {
-      flex: 1;
-      padding: 0.5rem 0.75rem;
+    input[type="number"],
+    select {
+      padding: 0.5rem 0.7rem;
       border: 1px solid var(--border);
       border-radius: 6px;
-      font-size: 0.95rem;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+      width: 100%;
+    }
+
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr auto;
+      gap: 0.5rem;
+      padding: 0.75rem;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 680px) {
+      .filter-bar {
+        grid-template-columns: 1fr 1fr;
+      }
     }
 
     button {
@@ -116,11 +225,12 @@
       color: #fff;
       border: none;
       border-radius: 6px;
-      padding: 0.5rem 0.9rem;
-      font-size: 0.9rem;
-      font-weight: 500;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.86rem;
+      font-weight: 600;
       cursor: pointer;
       transition: background 0.15s;
+      white-space: nowrap;
     }
 
     button:hover {
@@ -135,53 +245,194 @@
       background: #334155;
     }
 
-    ul.task-list {
-      list-style: none;
-      max-height: 260px;
-      overflow-y: auto;
+    button.purple {
+      background: var(--purple);
     }
 
-    ul.task-list li {
+    button.purple:hover {
+      background: #6d28d9;
+    }
+
+    button.warning {
+      background: var(--warning);
+    }
+
+    button.warning:hover {
+      background: #b45309;
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button.danger:hover {
+      background: #b91c1c;
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.55rem;
+      font-size: 0.78rem;
+    }
+
+    button.ghost:hover {
+      background: #fee2e2;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+
+    .task-list {
       display: flex;
-      align-items: center;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+    }
+
+    .task-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      display: flex;
       justify-content: space-between;
-      padding: 0.5rem 0.6rem;
-      border-bottom: 1px solid var(--border);
-      font-size: 0.95rem;
-      cursor: pointer;
+      align-items: center;
+      gap: 0.75rem;
+      background: #fff;
+      transition: border-color 0.15s;
     }
 
-    ul.task-list li:last-child {
-      border-bottom: none;
+    .task-item:hover {
+      border-color: #cbd5e1;
     }
 
-    ul.task-list li.done span {
+    .task-item.status-done {
+      background: #f8fafc;
+      opacity: 0.82;
+    }
+
+    .task-item.status-done .task-title {
       text-decoration: line-through;
       color: var(--muted);
+    }
+
+    .task-title {
+      font-weight: 600;
+      font-size: 0.94rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .task-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .tag.prio-high {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .tag.prio-medium {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    .tag.prio-low {
+      background: #dcfce7;
+      color: #15803d;
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .status-btn {
+      font-size: 0.76rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .status-btn.st-in_progress {
+      background: #dbeafe;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+
+    .status-btn.st-done {
+      background: #dcfce7;
+      color: #15803d;
+      border-color: #bbf7d0;
+    }
+
+    .report-list {
+      list-style: none;
+      margin-top: 0.75rem;
+      max-height: 150px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+    }
+
+    .report-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .sim-section {
+      padding-bottom: 0.85rem;
+      margin-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sim-section:last-of-type {
+      border-bottom: none;
+      margin-bottom: 0.5rem;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
     }
 
     .output-box {
       background: #0f172a;
       color: #e2e8f0;
       font-family: Consolas, Monaco, monospace;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       padding: 0.75rem;
-      border-radius: 6px;
-      margin-top: 0.75rem;
+      border-radius: 8px;
+      margin-top: 0.5rem;
       white-space: pre-wrap;
-      min-height: 75px;
-    }
-
-    .sim-block {
-      margin-bottom: 1.25rem;
-      padding-bottom: 1rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .sim-block:last-child {
-      margin-bottom: 0;
-      padding-bottom: 0;
-      border-bottom: none;
+      max-height: 220px;
+      overflow-y: auto;
     }
   </style>
 </head>
@@ -189,125 +440,389 @@
   <div class="container">
     <header>
       <div>
-        <h1>Демо-проєкт: Менеджер задач та Навантаження</h1>
-        <div class="subtitle">Основа для лабораторних робіт (Аналіз продуктивності та оптимізація ПЗ)</div>
+        <h1>TaskOps Hub — Управління задачами та Телеметрія</h1>
+        <div class="subtitle">Демонстраційний застосунок для лабораторних робіт (Логи, Трейсинг, Метрики, Профілювання)</div>
       </div>
-      <div id="health-badge" class="badge">Статус: перевірка...</div>
+      <div class="header-actions">
+        <a href="/metrics" target="_blank" rel="noopener noreferrer" class="link-btn">Prometheus /metrics</a>
+        <a href="http://localhost:3001" target="_blank" rel="noopener noreferrer" class="link-btn">Grafana :3001</a>
+        <a href="http://localhost:16686" target="_blank" rel="noopener noreferrer" class="link-btn">Jaeger :16686</a>
+        <div id="health-badge" class="badge-status">● Перевірка...</div>
+      </div>
     </header>
 
-    <div class="grid">
-      <!-- Ліва колонка: Бізнес-логіка (Memory) -->
-      <div class="card">
-        <h2>Список задач (Memory Usage)</h2>
-        <p class="desc">Додавання та перегляд задач у оперативній пам'яті сервера (`GET /tasks`, `POST /tasks`).</p>
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Усього задач у пам'яті</div>
+        <div id="kpi-total" class="kpi-value">0</div>
+        <div id="kpi-memory" class="kpi-sub">Heap: — MB | RSS: — MB</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">В роботі (In Progress)</div>
+        <div id="kpi-progress" class="kpi-value">0</div>
+        <div id="kpi-todo" class="kpi-sub">Очікують (To Do): 0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Рівень виконання</div>
+        <div id="kpi-rate" class="kpi-value">0%</div>
+        <div id="kpi-done" class="kpi-sub">Завершено: 0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Оцінка трудовитрат</div>
+        <div id="kpi-hours" class="kpi-value">0 год</div>
+        <div id="kpi-uptime" class="kpi-sub">Uptime сервера: — с</div>
+      </div>
+    </section>
 
-        <form id="task-form" class="form-row">
-          <input type="text" id="task-input" placeholder="Введіть нову задачу..." required />
-          <button type="submit">Додати</button>
-        </form>
+    <div class="main-grid">
+      <div>
+        <div class="card">
+          <h2>Нова задача проєкту</h2>
+          <p class="desc">Створення задачі зі збереженням у пам'яті, валідацією, логуванням Pino та спаном OpenTelemetry.</p>
+          <form id="task-form">
+            <div class="form-grid">
+              <input type="text" id="task-title" placeholder="Назва задачі..." required />
+              <select id="task-category">
+                <option value="Розробка">Розробка</option>
+                <option value="Тестування">Тестування</option>
+                <option value="Аналітика">Аналітика</option>
+                <option value="DevOps">DevOps</option>
+              </select>
+              <select id="task-priority">
+                <option value="high">Високий</option>
+                <option value="medium" selected>Середній</option>
+                <option value="low">Низький</option>
+              </select>
+              <input type="number" id="task-hours" value="2" min="1" max="100" title="Оцінка годин" />
+            </div>
+            <div class="form-row" style="margin-bottom: 0;">
+              <input type="text" id="task-desc" placeholder="Короткий опис задачі (опційно)..." style="flex: 1;" />
+              <button type="submit">Створити задачу</button>
+            </div>
+          </form>
+        </div>
 
-        <ul id="task-list" class="task-list"></ul>
+        <div class="card">
+          <h2>Реєстр задач</h2>
+          <p class="desc">Фільтрація у реальному часі, пакетне наповнення пам'яті (Seed) та керування життєвим циклом.</p>
+
+          <div class="filter-bar">
+            <input type="text" id="filter-search" placeholder="Пошук за назвою або описом..." />
+            <select id="filter-status">
+              <option value="">Усі статуси</option>
+              <option value="todo">До виконання</option>
+              <option value="in_progress">В роботі</option>
+              <option value="done">Виконано</option>
+            </select>
+            <select id="filter-priority">
+              <option value="">Усі пріоритети</option>
+              <option value="high">Високий</option>
+              <option value="medium">Середній</option>
+              <option value="low">Низький</option>
+            </select>
+            <button type="button" id="btn-seed" class="purple" title="Масове створення об'єктів у пам'яті">+25 задач (Seed)</button>
+          </div>
+
+          <div id="task-list" class="task-list"></div>
+        </div>
       </div>
 
-      <!-- Права колонка: Імітація навантаження (CPU & I/O) -->
-      <div class="card">
-        <h2>Генератор навантаження (CPU та I/O)</h2>
-        <p class="desc">Панель для тестування продуктивності, профайлерів, трейсингу та метрик.</p>
+      <div>
+        <div class="card">
+          <h2>Аналітичні звіти (Multi-Span + Disk I/O)</h2>
+          <p class="desc">Агрегує статистику (CPU) і записує JSON-файл на диск у <code>data/reports/</code> (вкладені спани в Jaeger).</p>
+          <button type="button" id="btn-report" style="width: 100%;">Згенерувати та зберегти звіт на диск</button>
+          <ul id="report-list" class="report-list"></ul>
+        </div>
 
-        <div class="sim-block">
-          <strong>1. Навантаження на процесор (CPU Load)</strong>
-          <p class="desc" style="margin-bottom: 0.5rem;">Обчислення квадратних коренів у циклі (`GET /compute`).</p>
-          <div class="form-row">
-            <input type="number" id="cpu-count" value="500000" min="100" step="10000" />
-            <button type="button" id="btn-cpu">Запустити CPU</button>
+        <div class="card">
+          <h2>Лабораторний стенд навантаження</h2>
+          <p class="desc">Інструменти для перевірки CPU, блокуючого I/O та моніторингу помилок (4xx / 5xx).</p>
+
+          <div class="sim-section">
+            <strong style="font-size: 0.88rem;">1. Навантаження на CPU (GET /compute)</strong>
+            <div class="form-row" style="margin-top: 0.4rem; margin-bottom: 0;">
+              <input type="number" id="cpu-count" value="1000000" min="1000" step="100000" style="flex: 1;" />
+              <button type="button" id="btn-cpu">Запустити CPU</button>
+            </div>
           </div>
-        </div>
 
-        <div class="sim-block">
-          <strong>2. Навантаження на диск (I/O Load)</strong>
-          <p class="desc" style="margin-bottom: 0.5rem;">Синхронне читання та парсинг файлу з диска (`GET /io`).</p>
-          <button type="button" id="btn-io" class="secondary">Виконати I/O запит</button>
-        </div>
+          <div class="sim-section">
+            <strong style="font-size: 0.88rem;">2. Дисковий I/O та Симуляція збоїв</strong>
+            <div class="btn-group" style="margin-top: 0.45rem;">
+              <button type="button" id="btn-io" class="secondary">Читання I/O (/io)</button>
+              <button type="button" id="btn-err-400" class="warning">Помилка 400</button>
+              <button type="button" id="btn-err-500" class="danger">Збій 500</button>
+            </div>
+          </div>
 
-        <div>
-          <strong>Результат останнього виклику:</strong>
-          <div id="sim-output" class="output-box">Очікування дії...</div>
+          <div>
+            <strong style="font-size: 0.84rem;">Журнал останнього API-виклику:</strong>
+            <div id="sim-output" class="output-box">Готово до роботи...</div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    const healthBadge = document.getElementById('health-badge');
-    const taskList = document.getElementById('task-list');
-    const taskForm = document.getElementById('task-form');
-    const taskInput = document.getElementById('task-input');
+    const STATUS_LABELS = {
+      todo: 'До виконання',
+      in_progress: 'В роботі',
+      done: 'Виконано'
+    };
+
+    const PRIORITY_LABELS = {
+      high: 'Високий',
+      medium: 'Середній',
+      low: 'Низький'
+    };
+
     const simOutput = document.getElementById('sim-output');
 
-    async function checkHealth() {
+    function logApiCall(method, url, status, durationMs, payload) {
+      simOutput.textContent =
+        `${method} ${url} -> HTTP ${status} (${durationMs} ms)\n` +
+        JSON.stringify(payload, null, 2);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const start = Math.round(performance.now());
+      const res = await fetch(url, options);
+      const durationMs = Math.round(performance.now()) - start;
+      const data = await res.json();
+      return { res, data, durationMs };
+    }
+
+    async function refreshStats() {
+      const badge = document.getElementById('health-badge');
       try {
-        const res = await fetch('/health');
-        const data = await res.json();
-        healthBadge.textContent = `● Онлайн (${new Date(data.timestamp).toLocaleTimeString()})`;
-      } catch (err) {
-        healthBadge.textContent = '● Офлайн';
-        healthBadge.style.background = '#fee2e2';
-        healthBadge.style.color = '#dc2626';
+        const { data } = await apiFetch('/stats');
+        badge.textContent = `● Онлайн | Heap ${data.memory.heapUsedMB} MB`;
+        badge.style.background = '#dcfce7';
+        badge.style.color = '#16a34a';
+
+        document.getElementById('kpi-total').textContent = String(data.total);
+        document.getElementById('kpi-memory').textContent =
+          `Heap: ${data.memory.heapUsedMB} MB | RSS: ${data.memory.rssMB} MB`;
+        document.getElementById('kpi-progress').textContent = String(data.byStatus.in_progress || 0);
+        document.getElementById('kpi-todo').textContent = `Очікують (To Do): ${data.byStatus.todo || 0}`;
+        document.getElementById('kpi-rate').textContent = `${data.completionRate}%`;
+        document.getElementById('kpi-done').textContent = `Завершено: ${data.byStatus.done || 0}`;
+        document.getElementById('kpi-hours').textContent = `${data.totalEstimateHours} год`;
+        document.getElementById('kpi-uptime').textContent = `Uptime сервера: ${data.uptimeSec} с`;
+      } catch {
+        badge.textContent = '● Офлайн';
+        badge.style.background = '#fee2e2';
+        badge.style.color = '#dc2626';
       }
     }
 
     async function loadTasks() {
-      const res = await fetch('/tasks');
-      const tasks = await res.json();
-      taskList.innerHTML = '';
+      const search = document.getElementById('filter-search').value.trim();
+      const status = document.getElementById('filter-status').value;
+      const priority = document.getElementById('filter-priority').value;
+
+      const params = new URLSearchParams();
+      if (search) params.set('search', search);
+      if (status) params.set('status', status);
+      if (priority) params.set('priority', priority);
+
+      const queryStr = params.toString() ? `?${params.toString()}` : '';
+      const { data: tasks } = await apiFetch(`/tasks${queryStr}`);
+
+      const listEl = document.getElementById('task-list');
+      listEl.textContent = '';
+
+      if (tasks.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.color = '#64748b';
+        empty.style.fontSize = '0.88rem';
+        empty.style.padding = '1rem 0.5rem';
+        empty.textContent = 'Задач за обраними фільтрами не знайдено.';
+        listEl.appendChild(empty);
+        return;
+      }
+
       tasks.forEach((task) => {
-        const li = document.createElement('li');
-        if (task.completed) li.classList.add('done');
-        li.innerHTML = `
-          <span>#${task.id} ${task.title}</span>
-          <small>${task.completed ? 'Виконано' : 'В роботі'}</small>
-        `;
-        li.addEventListener('click', async () => {
-          await fetch(`/tasks/${task.id}/toggle`, { method: 'PATCH' });
-          loadTasks();
+        const item = document.createElement('div');
+        item.className = `task-item status-${task.status}`;
+
+        const info = document.createElement('div');
+
+        const title = document.createElement('div');
+        title.className = 'task-title';
+        title.textContent = `#${task.id} ${task.title}`;
+        info.appendChild(title);
+
+        if (task.description) {
+          const desc = document.createElement('div');
+          desc.className = 'task-desc';
+          desc.textContent = task.description;
+          info.appendChild(desc);
+        }
+
+        const tags = document.createElement('div');
+        tags.className = 'tag-row';
+
+        const catTag = document.createElement('span');
+        catTag.className = 'tag';
+        catTag.textContent = task.category;
+
+        const prioTag = document.createElement('span');
+        prioTag.className = `tag prio-${task.priority}`;
+        prioTag.textContent = PRIORITY_LABELS[task.priority] || task.priority;
+
+        const hoursTag = document.createElement('span');
+        hoursTag.className = 'tag';
+        hoursTag.textContent = `${task.estimateHours} год`;
+
+        tags.appendChild(catTag);
+        tags.appendChild(prioTag);
+        tags.appendChild(hoursTag);
+        info.appendChild(tags);
+
+        const actions = document.createElement('div');
+        actions.className = 'task-actions';
+
+        const statusBtn = document.createElement('button');
+        statusBtn.type = 'button';
+        statusBtn.className = `status-btn st-${task.status}`;
+        statusBtn.textContent = STATUS_LABELS[task.status] || task.status;
+        statusBtn.title = 'Натисніть для переходу на наступний статус';
+        statusBtn.addEventListener('click', async () => {
+          const { res, data, durationMs } = await apiFetch(`/tasks/${task.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          });
+          logApiCall('PATCH', `/tasks/${task.id}`, res.status, durationMs, data);
+          await refreshAll();
         });
-        taskList.appendChild(li);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'ghost';
+        delBtn.textContent = '✕';
+        delBtn.title = 'Видалити задачу';
+        delBtn.addEventListener('click', async () => {
+          const { res, data, durationMs } = await apiFetch(`/tasks/${task.id}`, {
+            method: 'DELETE'
+          });
+          logApiCall('DELETE', `/tasks/${task.id}`, res.status, durationMs, data);
+          await refreshAll();
+        });
+
+        actions.appendChild(statusBtn);
+        actions.appendChild(delBtn);
+
+        item.appendChild(info);
+        item.appendChild(actions);
+        listEl.appendChild(item);
       });
     }
 
-    taskForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const title = taskInput.value.trim();
-      if (!title) return;
+    async function loadReports() {
+      const { data: reports } = await apiFetch('/reports');
+      const list = document.getElementById('report-list');
+      list.textContent = '';
 
-      const res = await fetch('/tasks', {
+      if (reports.length === 0) {
+        const li = document.createElement('li');
+        li.textContent = 'Збережених звітів поки немає.';
+        list.appendChild(li);
+        return;
+      }
+
+      reports.forEach((rep) => {
+        const li = document.createElement('li');
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = rep.fileName;
+        const metaSpan = document.createElement('span');
+        metaSpan.textContent = `${rep.sizeBytes} B`;
+        li.appendChild(nameSpan);
+        li.appendChild(metaSpan);
+        list.appendChild(li);
+      });
+    }
+
+    async function refreshAll() {
+      await Promise.all([refreshStats(), loadTasks(), loadReports()]);
+    }
+
+    document.getElementById('task-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('task-title').value.trim(),
+        category: document.getElementById('task-category').value,
+        priority: document.getElementById('task-priority').value,
+        estimateHours: Number(document.getElementById('task-hours').value),
+        description: document.getElementById('task-desc').value.trim()
+      };
+      if (!payload.title) return;
+
+      const { res, data, durationMs } = await apiFetch('/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title })
+        body: JSON.stringify(payload)
       });
-      const created = await res.json();
-      simOutput.textContent = `POST /tasks (201 Created)\n` + JSON.stringify(created, null, 2);
-      taskInput.value = '';
-      loadTasks();
+      logApiCall('POST', '/tasks', res.status, durationMs, data);
+      document.getElementById('task-title').value = '';
+      document.getElementById('task-desc').value = '';
+      await refreshAll();
+    });
+
+    document.getElementById('filter-search').addEventListener('input', loadTasks);
+    document.getElementById('filter-status').addEventListener('change', loadTasks);
+    document.getElementById('filter-priority').addEventListener('change', loadTasks);
+
+    document.getElementById('btn-seed').addEventListener('click', async () => {
+      const { res, data, durationMs } = await apiFetch('/tasks/seed?amount=25', {
+        method: 'POST'
+      });
+      logApiCall('POST', '/tasks/seed?amount=25', res.status, durationMs, data);
+      await refreshAll();
+    });
+
+    document.getElementById('btn-report').addEventListener('click', async () => {
+      simOutput.textContent = 'Генерація аналітичного звіту та запис на диск...';
+      const { res, data, durationMs } = await apiFetch('/reports/generate', {
+        method: 'POST'
+      });
+      logApiCall('POST', '/reports/generate', res.status, durationMs, data);
+      await refreshAll();
     });
 
     document.getElementById('btn-cpu').addEventListener('click', async () => {
       const count = document.getElementById('cpu-count').value;
       simOutput.textContent = 'Виконується CPU обчислення...';
-      const res = await fetch(`/compute?count=${encodeURIComponent(count)}`);
-      const data = await res.json();
-      simOutput.textContent = `GET /compute?count=${count}\n` + JSON.stringify(data, null, 2);
+      const { res, data, durationMs } = await apiFetch(`/compute?count=${encodeURIComponent(count)}`);
+      logApiCall('GET', `/compute?count=${count}`, res.status, durationMs, data);
+      await refreshStats();
     });
 
     document.getElementById('btn-io').addEventListener('click', async () => {
-      simOutput.textContent = 'Виконується I/O читання...';
-      const res = await fetch('/io');
-      const data = await res.json();
-      simOutput.textContent = `GET /io\n` + JSON.stringify(data, null, 2);
+      const { res, data, durationMs } = await apiFetch('/io');
+      logApiCall('GET', '/io', res.status, durationMs, data);
     });
 
-    checkHealth();
-    loadTasks();
+    document.getElementById('btn-err-400').addEventListener('click', async () => {
+      const { res, data, durationMs } = await apiFetch('/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      logApiCall('POST', '/tasks', res.status, durationMs, data);
+    });
+
+    document.getElementById('btn-err-500').addEventListener('click', async () => {
+      const { res, data, durationMs } = await apiFetch('/simulate-error', {
+        method: 'POST'
+      });
+      logApiCall('POST', '/simulate-error', res.status, durationMs, data);
+    });
+
+    refreshAll();
   </script>
 </body>
 </html>

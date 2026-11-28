@@ -1,0 +1,14 @@
+node_modules
+coverage
+.clinic
+profiles
+data
+scripts
+.git
+.github
+monitoring
+tests
+*.log
+.env
+README.md
+docker-compose.yml
