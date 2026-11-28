@@ -1,0 +1,40 @@
+@startuml C4_Component_TaskOpsHub
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Model (Level 3: Component Diagram) — Внутрішня структура Backend API та точки збору телеметрії
+
+Container(web_ui, "Web UI / Load Test", "Browser / load-test.js", "Клієнтські HTTP-запити")
+Container(prometheus, "Prometheus", "Metrics Server :9090", "Збір метрик кожні 5 с")
+Container(jaeger, "Jaeger", "Tracing Backend :4318", "Збереження спанів OTLP")
+Container(docker_logs, "Docker Logs (stdout)", "JSON Log Stream", "Централізований потік логів")
+
+Container_Boundary(backend, "Backend REST API (Node.js 22 / Express)") {
+    Component(tracing, "Tracing Module", "src/tracing.js (OpenTelemetry SDK)", "Автоматична інструментація HTTP/Express та експорт спанів через OTLP")
+    Component(logger, "Structured Logger", "src/logger.js (Pino + pino-http)", "Логування всіх HTTP-запитів, помилок та бізнес-подій з trace_id / span_id")
+    Component(metrics, "Metrics Collector", "src/metrics.js (prom-client)", "Middleware збору RPS, Latency, Errors + системні метрики CPU/RAM/Event Loop; ендпоінт /metrics")
+
+    Component(tasks_ctrl, "Task Management & Stats", "src/app.js (/tasks, /tasks/seed, /stats)", "CRUD задач, фільтрація, масове наповнення пам'яті, агрегація KPI")
+    Component(reports_ctrl, "Analytical Reports Engine", "src/app.js (/reports/generate, /reports)", "Багаторівневі спани: CPU-агрегація + синхронний запис/читання JSON на диск")
+    Component(diag_ctrl, "Performance & Fault Endpoints", "src/app.js (/compute, /io, /simulate-error, /health)", "Симуляція CPU-навантаження, дискового I/O та помилки 500")
+}
+
+Rel(web_ui, logger, "1. Вхідний HTTP-запит", "HTTP/JSON")
+Rel(logger, metrics, "2. Передає запит у metricsMiddleware", "Express Middleware")
+Rel(metrics, tasks_ctrl, "3a. Маршрутизація задач та KPI", "HTTP")
+Rel(metrics, reports_ctrl, "3b. Маршрутизація звітів", "HTTP")
+Rel(metrics, diag_ctrl, "3c. Маршрутизація діагностики", "HTTP")
+
+Rel(tasks_ctrl, tracing, "Створює спани (tasks.create, bulk_seed, stats)", "OTel API")
+Rel(reports_ctrl, tracing, "Створює вкладені спани (aggregate, write_file)", "OTel API")
+Rel(diag_ctrl, tracing, "Створює спани (compute, io, simulate_failure)", "OTel API")
+
+Rel(tasks_ctrl, metrics, "Оновлює tasks_in_memory_count", "Gauge")
+Rel(reports_ctrl, metrics, "Інкрементує reports_generated_total", "Counter")
+
+Rel(logger, docker_logs, "Записує JSON-логи (info/warn/error)", "stdout")
+Rel(tracing, jaeger, "Відправляє спани батчами", "OTLP / HTTP :4318")
+Rel(prometheus, metrics, "Збирає метрики", "GET /metrics")
+
+@enduml

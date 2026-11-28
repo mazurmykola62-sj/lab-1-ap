@@ -1,0 +1,44 @@
+@startuml C4_Container_TaskOpsHub
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+title C4 Model (Level 2: Container Diagram) — TaskOps Hub та система моніторингу
+
+Person(user, "Користувач / Інженер", "Керує задачами, запускає навантаження та аналізує продуктивність")
+
+System_Boundary(app_sys, "TaskOps Hub (Docker Container :3000)") {
+    Container(web_ui, "Web UI", "HTML5, CSS3, Vanilla JS", "Інтерфейс керування задачами, KPI-панель, генератор звітів і навантаження")
+    Container(api, "Backend REST API", "Node.js 22, Express 4", "Обробляє API-запити, формує логи (Pino), метрики (prom-client) і трейси (OpenTelemetry)")
+    ContainerDb(ram_store, "In-Memory Store", "Node.js Heap (RAM)", "Зберігає реєстр задач у пам'яті")
+    ContainerDb(disk_store, "Reports Disk Storage", "JSON Files (data/reports/)", "Зберігає згенеровані аналітичні звіти на диску")
+}
+
+System_Boundary(obs_sys, "Observability Stack (Docker Compose)") {
+    Container(prometheus, "Prometheus", "Prometheus v2.55 (:9090)", "Збирає (scrapes) метрики з /metrics кожні 5 секунд")
+    Container(jaeger, "Jaeger", "Jaeger All-in-One (:16686 / :4318)", "Приймає, зберігає та візуалізує розподілені трейси (OTLP HTTP)")
+    Container(grafana, "Grafana", "Grafana v11.4 (:3001)", "Дашборди продуктивності: RPS, Latency p95, CPU, RAM, Event Loop Lag, Errors")
+}
+
+System_Boundary(ci_sys, "CI/CD та контроль якості") {
+    Container(gh_actions, "GitHub Actions", "CI Pipeline", "Автоматична збірка, тести Jest + Coverage, Docker build")
+    Container(sonar, "SonarCloud", "SAST / Code Quality", "Аналіз якості коду, дублювання, покриття та Quality Gate")
+    Container(trivy, "Trivy", "Security Scanner", "Сканування вразливостей залежностей (FS) та Docker-образу")
+}
+
+Rel(user, web_ui, "Використовує у браузері", "HTTP :3000")
+Rel(web_ui, api, "Викликає REST API", "JSON / HTTP")
+Rel(api, ram_store, "Читає / додає задачі", "In-Memory")
+Rel(api, disk_store, "Записує / читає звіти", "Sync File I/O")
+
+Rel(prometheus, api, "Збирає метрики", "HTTP GET /metrics (5s)")
+Rel(api, jaeger, "Експортує трейси та спани", "OTLP / HTTP :4318")
+Rel(grafana, prometheus, "Запитує часові ряди метрик", "PromQL / HTTP")
+Rel(grafana, jaeger, "Запитує трейси", "HTTP API")
+Rel(user, grafana, "Переглядає дашборди", "HTTP :3001")
+Rel(user, jaeger, "Аналізує трейси запитів", "HTTP :16686")
+
+Rel(gh_actions, sonar, "Надсилає код і lcov.info", "HTTPS / SONAR_TOKEN")
+Rel(gh_actions, trivy, "Запускає сканування FS та Image", "Docker CLI")
+
+@enduml
