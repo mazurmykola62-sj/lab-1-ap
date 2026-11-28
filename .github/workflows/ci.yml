@@ -33,25 +33,21 @@ jobs:
         run: docker build -t lab-demo-app:ci .
 
       - name: SonarCloud Code Quality Analysis
-        uses: SonarSource/sonarqube-scan-action@v4
+        uses: SonarSource/sonarqube-scan-action@v8.4.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
       - name: Trivy Filesystem & Dependencies Vulnerability Scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: "fs"
-          scan-ref: "."
-          format: "table"
-          severity: "CRITICAL,HIGH,MEDIUM"
-          exit-code: "0"
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/project" aquasec/trivy:latest fs \
+            --severity CRITICAL,HIGH,MEDIUM \
+            --exit-code 0 \
+            /project
 
       - name: Trivy Docker Image Vulnerability Scan
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: "image"
-          image-ref: "lab-demo-app:ci"
-          format: "table"
-          severity: "CRITICAL,HIGH"
-          exit-code: "0"
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image \
+            --severity CRITICAL,HIGH \
+            --exit-code 0 \
+            lab-demo-app:ci
