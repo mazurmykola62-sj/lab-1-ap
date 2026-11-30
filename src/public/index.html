@@ -445,8 +445,7 @@
       </div>
       <div class="header-actions">
         <a href="/metrics" target="_blank" rel="noopener noreferrer" class="link-btn">Prometheus /metrics</a>
-        <a href="http://localhost:3001" target="_blank" rel="noopener noreferrer" class="link-btn">Grafana :3001</a>
-        <a href="http://localhost:16686" target="_blank" rel="noopener noreferrer" class="link-btn">Jaeger :16686</a>
+        <div id="mode-badge" class="link-btn">Режим: Local</div>
         <div id="health-badge" class="badge-status">● Перевірка...</div>
       </div>
     </header>
@@ -529,9 +528,9 @@
 
       <div>
         <div class="card">
-          <h2>Аналітичні звіти (Multi-Span + Disk I/O)</h2>
-          <p class="desc">Агрегує статистику (CPU) і записує JSON-файл на диск у <code>data/reports/</code> (вкладені спани в Jaeger).</p>
-          <button type="button" id="btn-report" style="width: 100%;">Згенерувати та зберегти звіт на диск</button>
+          <h2>Аналітичні звіти (Async Cloud / Blob Storage)</h2>
+          <p id="report-desc" class="desc">У хмарному режимі надсилає завдання в Azure Service Bus → Azure Function → Azure Blob Storage.</p>
+          <button type="button" id="btn-report" style="width: 100%;">Згенерувати аналітичний звіт</button>
           <ul id="report-list" class="report-list"></ul>
         </div>
 
@@ -596,11 +595,21 @@
 
     async function refreshStats() {
       const badge = document.getElementById('health-badge');
+      const modeBadge = document.getElementById('mode-badge');
       try {
         const { data } = await apiFetch('/stats');
         badge.textContent = `● Онлайн | Heap ${data.memory.heapUsedMB} MB`;
         badge.style.background = '#dcfce7';
         badge.style.color = '#16a34a';
+
+        if (data.cloudMode) {
+          modeBadge.textContent = '☁ Azure Cloud (Service Bus + Blob)';
+          modeBadge.style.background = '#dbeafe';
+          modeBadge.style.color = '#1d4ed8';
+          modeBadge.style.borderColor = '#bfdbfe';
+        } else {
+          modeBadge.textContent = 'Локальний режим';
+        }
 
         document.getElementById('kpi-total').textContent = String(data.total);
         document.getElementById('kpi-memory').textContent =
@@ -736,12 +745,18 @@
 
       reports.forEach((rep) => {
         const li = document.createElement('li');
+        li.style.cursor = 'pointer';
+        li.title = 'Натисніть, щоб переглянути JSON звіту';
         const nameSpan = document.createElement('span');
-        nameSpan.textContent = rep.fileName;
+        nameSpan.textContent = `${rep.fileName}${rep.storage === 'azure-blob' ? ' [Blob]' : ''}`;
         const metaSpan = document.createElement('span');
         metaSpan.textContent = `${rep.sizeBytes} B`;
         li.appendChild(nameSpan);
         li.appendChild(metaSpan);
+        li.addEventListener('click', async () => {
+          const { res, data, durationMs } = await apiFetch(`/reports/${encodeURIComponent(rep.fileName)}`);
+          logApiCall('GET', `/reports/${rep.fileName}`, res.status, durationMs, data);
+        });
         list.appendChild(li);
       });
     }
@@ -785,12 +800,16 @@
     });
 
     document.getElementById('btn-report').addEventListener('click', async () => {
-      simOutput.textContent = 'Генерація аналітичного звіту та запис на диск...';
+      simOutput.textContent = 'Надсилання запиту на генерацію звіту...';
       const { res, data, durationMs } = await apiFetch('/reports/generate', {
         method: 'POST'
       });
       logApiCall('POST', '/reports/generate', res.status, durationMs, data);
       await refreshAll();
+      if (res.status === 202) {
+        setTimeout(() => { loadReports(); }, 3000);
+        setTimeout(() => { loadReports(); }, 7000);
+      }
     });
 
     document.getElementById('btn-cpu').addEventListener('click', async () => {

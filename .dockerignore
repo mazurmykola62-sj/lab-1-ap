@@ -12,3 +12,8 @@ tests
 .env
 README.md
 docker-compose.yml
+docker-compose.cloud.yml
+.env.example
+azure-function
+azure-static
+docs

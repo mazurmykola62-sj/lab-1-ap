@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskOps Hub — Azure Static Portal (Blob Storage)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .panel {
+      max-width: 820px;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.4);
+    }
+    .pill {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.9rem;
+    }
+    h1 { font-size: 1.8rem; margin-bottom: 0.45rem; }
+    .lead { color: #cbd5e1; font-size: 0.96rem; margin-bottom: 1.5rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.6rem;
+    }
+    .box {
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 0.95rem;
+    }
+    .box strong { display: block; color: #93c5fd; font-size: 0.9rem; margin-bottom: 0.25rem; }
+    .box p { font-size: 0.82rem; color: #cbd5e1; line-height: 1.45; }
+    .connect {
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 10px;
+      padding: 1.1rem;
+    }
+    .connect label { display: block; font-size: 0.85rem; color: #cbd5e1; margin-bottom: 0.45rem; }
+    .row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+    input {
+      flex: 1;
+      min-width: 220px;
+      padding: 0.6rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.92rem;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.2rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    footer {
+      margin-top: 1.25rem;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <span class="pill">Hosted on Microsoft Azure Blob Storage ($web Static Website)</span>
+    <h1>TaskOps Hub — Хмарна архітектура (ЛР №2)</h1>
+    <p class="lead">
+      Ця сторінка роздається безпосередньо з <strong>Azure Blob Storage (Static Website Hosting)</strong>.
+      Бекенд працює на Azure VM у Docker, а ресурсоємна генерація аналітичних звітів винесена в асинхронний
+      конвеєр <strong>Azure Service Bus → Azure Functions → Azure Blob Storage</strong> із моніторингом в <strong>Azure Monitor</strong>.
+    </p>
+
+    <section class="grid">
+      <div class="box">
+        <strong>1. Azure Virtual Machine</strong>
+        <p>Lift-and-Shift: Docker-контейнер із Node.js/Express REST API (порт 3000).</p>
+      </div>
+      <div class="box">
+        <strong>2. Azure Blob Storage</strong>
+        <p>Static Content Hosting ($web) + сховище готових JSON-звітів (контейнер reports).</p>
+      </div>
+      <div class="box">
+        <strong>3. Azure Service Bus</strong>
+        <p>Event-Driven черга report-jobs для миттєвої асинхронної постановки завдань (HTTP 202).</p>
+      </div>
+      <div class="box">
+        <strong>4. Azure Functions</strong>
+        <p>Serverless (Compute on Demand): виконує важкі обчислення звіту поза VM і записує результат у Blob.</p>
+      </div>
+      <div class="box">
+        <strong>5. Azure Monitor</strong>
+        <p>Application Insights: автоматичний збір логів виконання функцій і телеметрії.</p>
+      </div>
+    </section>
+
+    <section class="connect">
+      <label for="vm-url">Адреса запущеного застосунку на Azure VM (наприклад, <code>http://20.215.10.5:3000</code>):</label>
+      <div class="row">
+        <input id="vm-url" type="url" aria-label="URL сервера Azure VM" placeholder="http://<PUBLIC_IP_VM>:3000" />
+        <button type="button" id="open-btn">Відкрити TaskOps Hub</button>
+      </div>
+    </section>
+
+    <footer>НУ «Львівська політехніка» · Кафедра ПЗ · гр. ПЗМ-21 · Мазур М.М. · 2026</footer>
+  </main>
+
+  <script>
+    const input = document.getElementById('vm-url');
+    const saved = localStorage.getItem('taskops_vm_url');
+    if (saved) {
+      input.value = saved;
+    }
+
+    document.getElementById('open-btn').addEventListener('click', () => {
+      const url = input.value.trim();
+      if (!url) return;
+      localStorage.setItem('taskops_vm_url', url);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    });
+  </script>
+</body>
+</html>

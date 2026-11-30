@@ -98,7 +98,7 @@ describe('Тести API TaskOps Hub', () => {
     expect(delAgain.statusCode).toBe(404);
   });
 
-  test('POST /reports/generate та GET /reports створюють і читають звіти з диска', async () => {
+  test('POST /reports/generate, GET /reports та GET /reports/:fileName створюють і читають звіти', async () => {
     const genRes = await request(app).post('/reports/generate');
     expect(genRes.statusCode).toBe(201);
     expect(genRes.body.fileName).toMatch(/^report-\d+\.json$/);
@@ -106,6 +106,13 @@ describe('Тести API TaskOps Hub', () => {
     const listRes = await request(app).get('/reports');
     expect(listRes.statusCode).toBe(200);
     expect(listRes.body.length).toBeGreaterThanOrEqual(1);
+
+    const readRes = await request(app).get(`/reports/${genRes.body.fileName}`);
+    expect(readRes.statusCode).toBe(200);
+    expect(readRes.body.processedBy).toBe('local-express-sync');
+
+    const badRes = await request(app).get('/reports/invalid.txt');
+    expect(badRes.statusCode).toBe(400);
   });
 
   test('GET /compute та GET /io працюють коректно', async () => {

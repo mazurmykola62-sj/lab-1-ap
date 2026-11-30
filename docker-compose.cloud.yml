@@ -1,0 +1,13 @@
+services:
+  app:
+    build: .
+    container_name: taskops-azure-vm
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      - PORT=3000
+      - OTEL_ENABLED=false
+      - LOG_LEVEL=info
+    restart: unless-stopped

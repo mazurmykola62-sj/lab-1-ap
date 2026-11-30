@@ -1,0 +1,13 @@
+{
+  "name": "taskops-azure-function",
+  "version": "1.0.0",
+  "description": "Serverless Azure Function для асинхронної генерації аналітичних звітів із Azure Service Bus у Azure Blob Storage",
+  "main": "src/functions/*.js",
+  "scripts": {
+    "start": "func start"
+  },
+  "dependencies": {
+    "@azure/functions": "^4.6.0",
+    "@azure/storage-blob": "^12.25.0"
+  }
+}

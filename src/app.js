@@ -9,11 +9,26 @@ const {
   tasksInMemoryGauge,
   reportsGeneratedTotal
 } = require('./metrics');
+const {
+  isCloudModeEnabled,
+  enqueueReportJob,
+  listCloudReports,
+  readCloudReport
+} = require('./azureCloud');
 
 const tracer = trace.getTracer('lab-demo-app');
 const app = express();
 
 app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+  return next();
+});
 app.use(express.json());
 app.use(httpLogger);
 app.use(metricsMiddleware);
@@ -23,6 +38,7 @@ const VALID_STATUSES = ['todo', 'in_progress', 'done'];
 const VALID_PRIORITIES = ['low', 'medium', 'high'];
 const VALID_CATEGORIES = ['Розробка', 'Тестування', 'Аналітика', 'DevOps'];
 const REPORTS_DIR = path.join(__dirname, '..', 'data', 'reports');
+const SAFE_REPORT_NAME = /^report-\d+\.json$/;
 
 let nextTaskId = 5;
 const tasks = [
@@ -48,20 +64,20 @@ const tasks = [
   },
   {
     id: 3,
-    title: 'Провести навантажувальне тестування API',
-    description: 'Зняти показники затримки p95 та навантаження на CPU',
-    category: 'Тестування',
-    priority: 'medium',
-    status: 'todo',
-    estimateHours: 2,
+    title: 'Винести генерацію звітів у Azure Functions',
+    description: 'Асинхронна обробка через Azure Service Bus та збереження у Blob Storage',
+    category: 'DevOps',
+    priority: 'high',
+    status: 'in_progress',
+    estimateHours: 3,
     createdAt: new Date().toISOString()
   },
   {
     id: 4,
-    title: 'Побудувати архітектурну діаграму C4 Model',
-    description: 'Відобразити контейнери застосунку та точки моніторингу',
+    title: 'Побудувати архітектурну діаграму хмарного рішення',
+    description: 'Відобразити взаємодію Azure VM, Blob Storage, Service Bus, Functions і Monitor',
     category: 'Аналітика',
-    priority: 'low',
+    priority: 'medium',
     status: 'todo',
     estimateHours: 2,
     createdAt: new Date().toISOString()
@@ -101,7 +117,8 @@ function buildStats() {
     byPriority,
     byCategory,
     memory: getMemorySnapshot(),
-    uptimeSec: Math.round(process.uptime())
+    uptimeSec: Math.round(process.uptime()),
+    cloudMode: isCloudModeEnabled()
   };
 }
 
@@ -139,6 +156,7 @@ app.get('/metrics', async (req, res) => {
 app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
+    cloudMode: isCloudModeEnabled(),
     timestamp: new Date().toISOString(),
     uptimeSec: Math.round(process.uptime()),
     memory: getMemorySnapshot()
@@ -218,7 +236,7 @@ app.post('/tasks/seed', (req, res) => {
         'Оптимізувати SQL-запит вибірки',
         'Додати кешування відповідей API',
         'Перевірити витоки пам’яті Heap',
-        'Налаштувати алерти у Grafana',
+        'Налаштувати алерти у Azure Monitor',
         'Оновити залежності за звітом Trivy'
       ];
 
@@ -304,72 +322,113 @@ app.delete('/tasks/:id', (req, res) => {
   return res.json({ deleted: removed.id, totalTasks: tasks.length });
 });
 
-// 8. Генерація та запис аналітичного звіту на диск (багатоступеневий трейс CPU + Disk I/O)
-app.post('/reports/generate', (req, res) => {
-  return tracer.startActiveSpan('reports.generate', (parentSpan) => {
+function generateLocalReportSync() {
+  const startTotal = Date.now();
+
+  const reportPayload = tracer.startActiveSpan('reports.aggregate_metrics', (aggSpan) => {
     try {
-      const startTotal = Date.now();
+      const stats = buildStats();
+      let complexityIndex = 0;
+      for (let i = 1; i <= 25000; i++) {
+        complexityIndex += Math.sqrt(i * (stats.total || 1));
+      }
+      aggSpan.setAttribute('report.tasks_analyzed', stats.total);
+      return {
+        generatedAt: new Date().toISOString(),
+        processedBy: 'local-express-sync',
+        summary: stats,
+        complexityIndex: Math.round(complexityIndex * 100) / 100
+      };
+    } finally {
+      aggSpan.end();
+    }
+  });
 
-      const reportPayload = tracer.startActiveSpan('reports.aggregate_metrics', (aggSpan) => {
-        try {
-          const stats = buildStats();
-          let complexityIndex = 0;
-          for (let i = 1; i <= 25000; i++) {
-            complexityIndex += Math.sqrt(i * (stats.total || 1));
-          }
-          aggSpan.setAttribute('report.tasks_analyzed', stats.total);
-          return {
-            generatedAt: new Date().toISOString(),
-            summary: stats,
-            complexityIndex: Math.round(complexityIndex * 100) / 100
-          };
-        } finally {
-          aggSpan.end();
-        }
-      });
+  const fileMeta = tracer.startActiveSpan('reports.write_file_sync', (ioSpan) => {
+    try {
+      fs.mkdirSync(REPORTS_DIR, { recursive: true });
+      const fileName = `report-${Date.now()}.json`;
+      const filePath = path.join(REPORTS_DIR, fileName);
+      const serialized = JSON.stringify(reportPayload, null, 2);
+      fs.writeFileSync(filePath, serialized, 'utf-8');
 
-      const fileMeta = tracer.startActiveSpan('reports.write_file_sync', (ioSpan) => {
-        try {
-          fs.mkdirSync(REPORTS_DIR, { recursive: true });
-          const fileName = `report-${Date.now()}.json`;
-          const filePath = path.join(REPORTS_DIR, fileName);
-          const serialized = JSON.stringify(reportPayload, null, 2);
-          fs.writeFileSync(filePath, serialized, 'utf-8');
+      const sizeBytes = Buffer.byteLength(serialized, 'utf-8');
+      ioSpan.setAttribute('io.file_name', fileName);
+      ioSpan.setAttribute('io.size_bytes', sizeBytes);
+      return { fileName, sizeBytes };
+    } finally {
+      ioSpan.end();
+    }
+  });
 
-          const sizeBytes = Buffer.byteLength(serialized, 'utf-8');
-          ioSpan.setAttribute('io.file_name', fileName);
-          ioSpan.setAttribute('io.size_bytes', sizeBytes);
-          return { fileName, sizeBytes };
-        } finally {
-          ioSpan.end();
-        }
-      });
+  return {
+    ...fileMeta,
+    durationMs: Date.now() - startTotal,
+    summary: reportPayload.summary
+  };
+}
 
+// 8. Генерація аналітичного звіту (Azure Service Bus Event-Driven або локальний fallback)
+app.post('/reports/generate', async (req, res) => {
+  return tracer.startActiveSpan('reports.generate', async (parentSpan) => {
+    try {
+      if (isCloudModeEnabled()) {
+        const startQueue = Date.now();
+        const jobId = Date.now();
+        const summary = buildStats();
+        const queueResult = await enqueueReportJob({
+          jobId,
+          requestedAt: new Date().toISOString(),
+          summary
+        });
+
+        reportsGeneratedTotal.inc();
+        const durationMs = Date.now() - startQueue;
+        parentSpan.setAttribute('cloud.queue', queueResult.queue);
+        parentSpan.setAttribute('report.job_id', jobId);
+        logger.info({ ...queueResult, durationMs }, 'Report job queued in Azure Service Bus');
+
+        return res.status(202).json({
+          status: 'queued',
+          ...queueResult,
+          expectedFileName: `report-${jobId}.json`,
+          durationMs,
+          message:
+            'Завдання надіслано в Azure Service Bus. Azure Function асинхронно обчислить звіт і збереже його в Azure Blob Storage.'
+        });
+      }
+
+      const localResult = generateLocalReportSync();
       reportsGeneratedTotal.inc();
-      const durationMs = Date.now() - startTotal;
-      parentSpan.setAttribute('report.duration_ms', durationMs);
-      logger.info({ ...fileMeta, durationMs }, 'Analytical report generated and saved to disk');
+      parentSpan.setAttribute('report.duration_ms', localResult.durationMs);
+      logger.info(
+        { fileName: localResult.fileName, sizeBytes: localResult.sizeBytes, durationMs: localResult.durationMs },
+        'Analytical report generated and saved to disk'
+      );
 
-      return res.status(201).json({
-        ...fileMeta,
-        durationMs,
-        summary: reportPayload.summary
-      });
+      return res.status(201).json(localResult);
     } catch (err) {
       parentSpan.recordException(err);
       parentSpan.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
-      logger.error({ err }, 'Failed to generate analytical report');
-      return res.status(500).json({ error: 'Не вдалося зберегти звіт' });
+      logger.error({ err }, 'Failed to generate or enqueue analytical report');
+      return res.status(500).json({ error: 'Не вдалося згенерувати або поставити звіт у чергу' });
     } finally {
       parentSpan.end();
     }
   });
 });
 
-// 9. Список збережених на диску звітів
-app.get('/reports', (req, res) => {
-  return tracer.startActiveSpan('reports.list_files', (span) => {
+// 9. Список збережених звітів (Azure Blob Storage або локальний диск)
+app.get('/reports', async (req, res) => {
+  return tracer.startActiveSpan('reports.list_files', async (span) => {
     try {
+      if (isCloudModeEnabled()) {
+        const cloudFiles = await listCloudReports();
+        span.setAttribute('reports.storage', 'azure-blob');
+        span.setAttribute('reports.count', cloudFiles.length);
+        return res.json(cloudFiles);
+      }
+
       if (!fs.existsSync(REPORTS_DIR)) {
         return res.json([]);
       }
@@ -381,18 +440,53 @@ app.get('/reports', (req, res) => {
           return {
             fileName,
             sizeBytes: stat.size,
-            createdAt: stat.mtime.toISOString()
+            createdAt: stat.mtime.toISOString(),
+            storage: 'local-disk'
           };
         })
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
         .slice(0, 10);
 
+      span.setAttribute('reports.storage', 'local-disk');
       span.setAttribute('reports.count', files.length);
       return res.json(files);
+    } catch (err) {
+      span.recordException(err);
+      span.setStatus({ code: SpanStatusCode.ERROR, message: err.message });
+      logger.error({ err }, 'Failed to list reports');
+      return res.status(500).json({ error: 'Не вдалося отримати список звітів' });
     } finally {
       span.end();
     }
   });
+});
+
+// 9.1 Перегляд вмісту конкретного звіту (із Azure Blob Storage або локального диска)
+app.get('/reports/:fileName', async (req, res) => {
+  const { fileName } = req.params;
+  if (!SAFE_REPORT_NAME.test(fileName)) {
+    return res.status(400).json({ error: 'Некоректна назва файлу звіту' });
+  }
+
+  try {
+    if (isCloudModeEnabled()) {
+      const reportData = await readCloudReport(fileName);
+      if (!reportData) {
+        return res.status(404).json({ error: 'Звіт не знайдено в Azure Blob Storage' });
+      }
+      return res.json(reportData);
+    }
+
+    const filePath = path.join(REPORTS_DIR, fileName);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: 'Звіт не знайдено' });
+    }
+    const content = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
+    return res.json(content);
+  } catch (err) {
+    logger.error({ err, fileName }, 'Failed to read report file');
+    return res.status(500).json({ error: 'Не вдалося прочитати звіт' });
+  }
 });
 
 // 10. Ендпоінт для імітації навантаження на процесор (CPU Load)
@@ -450,7 +544,7 @@ app.get('/io', (req, res) => {
   });
 });
 
-// 12. Штучна генерація серверної помилки 500 (для перевірки Error Rate та стектрейсів у Jaeger/Pino)
+// 12. Штучна генерація серверної помилки 500
 app.post('/simulate-error', (req, res) => {
   return tracer.startActiveSpan('diagnostics.simulate_failure', (span) => {
     try {
